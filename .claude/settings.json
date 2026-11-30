@@ -7,7 +7,7 @@
   "defaultShell": "powershell",
   "permissions": {
     "allow": [
-      "Skill(*)",
+      "Skill",
       "Read",
       "Glob",
       "Grep",

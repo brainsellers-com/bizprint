@@ -43,10 +43,10 @@ bizprint は biz-Stream の印刷系モジュールを独立させたもの。
 mvn clean install
 
 # テスト実行
-mvn test -pl bizprint-server-java
+mvn test -pl bizprint-server-java -am
 
 # CheckStyle チェック
-mvn checkstyle:check -pl bizprint-server-java -Dcheckstyle.consoleOutput=true
+mvn checkstyle:check -pl bizprint-server-java "-Dcheckstyle.consoleOutput=true"
 
 # EditorConfig チェック
 mvn editorconfig:check -pl bizprint-server-java
