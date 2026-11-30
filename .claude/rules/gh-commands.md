@@ -1,5 +1,5 @@
 ---
-version: "1.3.0"
+version: "1.3.3"
 has_placeholders: false
 description: "gh コマンド運用ルール（Issue/PR/CI/API）"
 ---
@@ -112,9 +112,9 @@ gh pr view <PR番号> --json author --jq ".author.login"
 
 ## PR 承認・マージ
 
-### 承認（他者が作成した PR）
+承認・マージしてよいか（マージできる人・前提条件）は `pr-approval.md` に従う。本節は gh コマンドの手順のみを示す。
 
-LGTM + CI pass を確認後に実行する。
+### 承認（他者が作成した PR）
 
 ```powershell
 gh pr review <PR番号> --approve
@@ -153,7 +153,7 @@ if ($state -eq "MERGED") {
 ### バイパスマージ（自分が作成した PR）
 
 GitHub では自分が作成した PR を自分で承認できない。
-PR 作成者＝責任者の場合、`--admin` でブランチ保護ルールをバイパスして直接マージする。
+PR 作成者本人がマージする場合、`--admin` でブランチ保護ルールをバイパスして直接マージする。
 
 通常マージと同様に同一 PowerShell ブロック内で実行すること。
 
@@ -183,7 +183,7 @@ if ($state -eq "MERGED") {
 ```
 
 - `--admin` は Repository Admin 以上の権限が必要。
-- 承認ステップをスキップして直接マージする。
+- GitHub の approve を省略して直接マージする（`pr-approval.md` の承認・マージ条件の確認は省略しない）。
 
 ### 保護ブランチ・既定ブランチの削除防止
 
@@ -370,4 +370,4 @@ gh issue list --json number,title,state --jq '.[] | "\(.number) [\(.state)]: \(.
 ## 関連
 
 - `powershell-environment.md`: PowerShell 環境全般の落とし穴（UTF-8 表示、`/dev/null` 代替 等）
-- `pr-approval.md`: PR 承認権限ルール（責任者のみ）
+- `pr-approval.md`: PR 承認・マージ権限ルール（方針承認型）

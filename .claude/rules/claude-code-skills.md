@@ -1,5 +1,5 @@
 ---
-version: "1.9.2"
+version: "1.10.1"
 has_placeholders: true
 description: "Claude Code スキル設定ルール（ディレクトリ構成・フロントマター・登録一覧・プラグイン優先順位）"
 ---
@@ -143,6 +143,7 @@ plan モードで ExitPlanMode を呼ぶ**前に**、plan-reviewer エージェ�
 | スキル | `create-pr` | GitHub PR 作成 |
 | スキル | `approve-pr` | PR 承認・マージ・完了確認・ブランチ戻し |
 | スキル | `check-review` | PR レビューコメント取得・指摘対応支援 |
+| スキル | `investigate-issue` | イシュー調査（不具合・仕様確認・機能改善・新機能の現状調査・対応方針策定・コメント投稿）、方針変更（実装中を含む）、追加レビュアー（QA 等）への回答 |
 | スキル | `pr-review` | PR レビュー実行（pr-reviewer エージェント起動） |
 | スキル | `design-prep` | 設計前提メモ作成（要件分析） |
 | スキル | `design-doc` | 設計書セット生成 |

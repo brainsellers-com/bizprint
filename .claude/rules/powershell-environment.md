@@ -1,7 +1,7 @@
 ---
-version: "1.1.0"
-has_placeholders: false
-description: "PowerShell 実行環境ルール（UTF-8、エイリアス禁止、パイプ注意、Python UTF-8）"
+version: "1.3.2"
+has_placeholders: true
+description: "PowerShell 実行環境ルール（UTF-8、AWS CLI 文字コード、エイリアス禁止、パイプ注意、Python UTF-8、ドットを含む -D 引数の引用符）"
 ---
 
 # PowerShell 実行環境ルール
@@ -11,7 +11,7 @@ description: "PowerShell 実行環境ルール（UTF-8、エイリアス禁止�
 
 ## API レスポンスの文字化けを見たら表示側を疑う
 
-バックエンド/フロントエンドの API レスポンスは **すべて UTF-8 で返却される** 前提が成立している場合、
+バックエンド/フロントエンドの API レスポンス（`curl.exe` で取得したもの）は **すべて UTF-8 で返却される** 前提が成立している場合、
 コンソール上で日本語が化けて見えたら **サーバー側のバグではなく PowerShell コンソールの表示レイヤー（cp932）による化け** である可能性が高い。
 まず次のいずれかの方法で UTF-8 表示にしてから再確認すること:
 
@@ -29,6 +29,44 @@ python3 -m json.tool --no-ensure-ascii $env:TEMP\resp.json
 ```
 
 生バイト列を検証したい場合は `od -c` や Python3 の `.encode('utf-8').hex()` を使う。
+
+**AWS CLI（`aws`）の出力にはこの対処は当てはまらない。** Windows の AWS CLI v2 は既定で cp932 を出力するため、`[Console]::OutputEncoding` を UTF-8 にするだけでは、受け取った時点で日本語が U+FFFD に置き換わる（不可逆）。次節に従うこと。
+
+## AWS CLI の出力・入力の文字コード
+
+Windows の AWS CLI v2 は、既定で stdout / stderr に cp932 を使う。PowerShell 7 は native コマンドの出力を `[Console]::OutputEncoding` で解釈するため、Console が UTF-8（Claude Code の既定）だと cp932 のバイト列が UTF-8 として読まれ、日本語が U+FFFD に化ける。一度化けた値は元に戻せない。サーバー側（CloudWatch Logs・Aurora 等）のデータは正常で、取得の過程で化けている。
+
+### 出力を受け取る手順（必須）
+
+`PYTHONUTF8=1` と Console の UTF-8 を**両方**設定する。どちらか一方だけでは直らない（Console だけ UTF-8 にすると化ける。`PYTHONUTF8=1` だけで Console が cp932 だと逆に化ける）。
+
+```powershell
+$env:PYTHONUTF8 = '1'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+# 変数に受ける
+$r = aws logs filter-log-events ... --output json | ConvertFrom-Json
+
+# ファイルに書く（pwsh 7.4 以降の > は native コマンドのバイト列をそのまま書くため UTF-8 になる）
+aws logs filter-log-events ... --output json > $path
+
+# 日本語を含む file:// 入力（--cli-input-json file:// / --sql file:// 等）を使う場合のみ
+$env:AWS_CLI_FILE_ENCODING = 'UTF-8'
+```
+
+- `init-project` が `.claude/settings.json` の `env` に `PYTHONUTF8=1` を設定する。未設定の PJ や、Console の設定（ツール呼び出しごとに保持される保証がない）は、呼び出しの先頭で上記のとおり明示する
+- 注意: `env` の `PYTHONUTF8=1` は AWS CLI だけでなく、Claude Code から起動するすべての Python プロセスで UTF-8 モードを有効にする（`open()` の既定エンコーディング等が cp932 から UTF-8 に変わる）。エンコーディング未指定で cp932 / Shift_JIS のファイルを読む既存 Python スクリプトがある PJ では挙動が変わる
+- `PYTHONIOENCODING` は AWS CLI には効かない（Claude Code 環境に元々設定されていても化ける）
+- `--output json` でも `text` でも同じ。json でも非 ASCII は `\uXXXX` にエスケープされず、生の文字で出力される
+- 日本語を含む引数を直接渡すのは問題ない。`file://` で渡す UTF-8 のファイルだけ、既定では `text contents could not be decoded` で失敗するため `AWS_CLI_FILE_ENCODING=UTF-8` が必要（`PYTHONUTF8=1` では直らない）
+- `PYTHONUTF8=1` がない既定の状態で、cp932 にない文字（絵文字等）を含む出力を得ようとすると、aws が `'cp932' codec can't encode character ...` で exit 255 になり、出力が途中で切れる。exit 255 と文字コードのエラーを見たら、このケースを疑う
+- `aws logs` と `aws rds-data` のどちらでも同じ挙動を確認済み（`aws rds-data execute-statement` で取得した日本語の列値も、既定では U+FFFD に化け、上記の手順で正しく読める）
+- 人が使う通常のターミナル（Console が cp932 の既定）では、環境変数を設定せずに使えば、cp932 で表せる文字に限り表示も変数受けも正しい（絵文字は上記のとおり exit 255、波ダッシュ U+301C は cp932 を経由して全角チルダ U+FF5E に変わる）。この手順は Console を UTF-8 にしている環境（Claude Code 等）向け。Console が cp932 のまま `PYTHONUTF8=1` だけを設定してはいけない
+- `gh`（Go 製）はこの問題の影響を受けない
+
+<!-- {{AWS_CLI_PJ_NOTES}} — AWS CLI の文字コードについて PJ 固有の補足があれば以下に追記 -->
+⚠️ sync-rules placeholder — AWS CLI の文字コードについて PJ 固有の補足があれば追記すること。マーカー行は削除禁止（sync-rules 更新保護に必要）。
+<!-- END {{AWS_CLI_PJ_NOTES}} -->
 
 ## `/dev/null` は使えない
 
@@ -126,7 +164,25 @@ $env:PYTHONIOENCODING = "utf-8"
 python3 script.py
 ```
 
+`PYTHONIOENCODING` は Python スクリプト向け。AWS CLI（Python 製だが）の出力には効かないため、`PYTHONUTF8=1` を使う（「AWS CLI の出力・入力の文字コード」節）。
+
+## ドットを含む `-D` 引数は引用符で囲む
+
+PowerShell は、ネイティブコマンドに渡す `-Dfoo.bar=baz` を `-Dfoo` と `.bar=baz` の 2 つの引数に分割する。Maven では `Unknown lifecycle phase ".bar=baz"` になる。`"-Dfoo.bar=baz"` のように全体を引用符で囲めば分割されない。ドットを含まない `-Dtest=FooTest` は分割されない。
+
+```powershell
+# NG: -Dcheckstyle と .consoleOutput=true に分割される
+mvn checkstyle:check -pl <module> -Dcheckstyle.consoleOutput=true
+
+# OK: 引用符で囲む
+mvn checkstyle:check -pl <module> "-Dcheckstyle.consoleOutput=true"
+
+# -Dtest=FooTest はドットを含まないため分割されない（引用符は任意）。-pl には -am を付ける（maven-commands.md）
+mvn test -pl <module> -am -Dtest=FooTest "-Dsurefire.failIfNoSpecifiedTests=false"
+```
+
 ## 関連
 
 - `gh-commands.md`: gh コマンド運用ルール
+- `aws-environment.md`: AWS プロファイル運用（存在する PJ のみ）
 - `known-pitfalls.md`: その他の既知の落とし穴

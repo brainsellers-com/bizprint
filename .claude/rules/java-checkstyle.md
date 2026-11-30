@@ -1,11 +1,9 @@
 ---
-version: "1.1.1"
+version: "1.1.2"
 has_placeholders: false
 description: "Java CheckStyle 準拠ルール（コミット前確認・ボーイスカウトルール・違反パターン・EditorConfig）"
 paths:
   - "**/*.java"
-  - "bizprint-server-java/**/*.java"
-  - "config/checkstyle/**"
 ---
 
 # Java コーディングルール（CheckStyle 準拠）
@@ -22,7 +20,7 @@ paths:
 Java ソースを変更した場合、コミット前に以下を実行する:
 
 ```powershell
-mvn checkstyle:check -pl <module> -Dcheckstyle.consoleOutput=true
+mvn checkstyle:check -pl <module> "-Dcheckstyle.consoleOutput=true"
 ```
 
 違反が報告された場合は修正してからコミットする。
