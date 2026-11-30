@@ -42,7 +42,6 @@
       "PowerShell(gh api*)"
     ],
     "deny": [
-      "Bash",
       "PowerShell(mvn deploy*)",
       "Read(~/.ssh/**)",
       "Edit(~/.ssh/**)",
