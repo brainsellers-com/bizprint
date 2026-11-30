@@ -35,6 +35,7 @@ bizprint は biz-Stream の印刷系モジュールを独立させたもの。
 
 ### 注意
 - 暗号化キーはビルドのたびにランダム生成される。サーバー側とクライアント側で同じキーが必要なため、**一部モジュールのみのビルドは不可。必ず一括ビルドすること。**
+- `mvn test -pl <module> -am` 等のモジュール指定実行でもキーが再生成され、既存の成果物とキーが一致しなくなる。手動で動作確認する前には一括ビルドすること。
 
 ### よく使うコマンド
 
@@ -43,10 +44,10 @@ bizprint は biz-Stream の印刷系モジュールを独立させたもの。
 mvn clean install
 
 # テスト実行
-mvn test -pl bizprint-server-java
+mvn test -pl bizprint-server-java -am
 
 # CheckStyle チェック
-mvn checkstyle:check -pl bizprint-server-java -Dcheckstyle.consoleOutput=true
+mvn checkstyle:check -pl bizprint-server-java "-Dcheckstyle.consoleOutput=true"
 
 # EditorConfig チェック
 mvn editorconfig:check -pl bizprint-server-java
@@ -54,32 +55,19 @@ mvn editorconfig:check -pl bizprint-server-java
 
 # 基本方針
 - 既存の慣習（ライブラリ、フレームワーク、コーディングスタイル、命名規則）を尊重する。
-- 指示が曖昧な場合は必ず質問して確認する。
 - 機能追加やバグ修正の際はユニットテストを作成・更新する。省略する場合はユーザーに確認する。
-- **AI 駆動開発前提**: ビルド・テスト・実行は `mvn` 等のコマンド一発で完結する設計にする。手動セットアップを前提とした設計は避ける。
-- **シェル**: コマンド実行には PowerShell ツールを使用する。Bash ツールは使わない。
-- **Agent ツールのサブエージェントはバックグラウンドで動作してよい。** 対話セッションでは fork mode が既定で有効なためサブエージェントは原則バックグラウンドで起動され、フォアグラウンドは指定できない。権限を要するツールの承認プロンプトはメインセッションに表示される（公式: https://code.claude.com/docs/en/sub-agents#run-subagents-in-foreground-or-background）。ただし `AskUserQuestion` はフォアグラウンド・バックグラウンドを問わずサブエージェント（fork を除く）では使えないため、ユーザー確認を含むスキル（`/start-task` 等）はサブエージェントに委任せずメインセッションで実行する。
 
 # コーディング規約
 
-- **Java**: JDK 8 互換。CheckStyle（`.claude/rules/checkstyle.md`）と EditorConfig（`.editorconfig`）に準拠。
+- **Java**: JDK 8 互換。CheckStyle（`.claude/rules/java-checkstyle.md`）と EditorConfig（`.editorconfig`）に準拠。
 - **C#**: .NET Framework 2.0 以上互換（動作確認は 4.6）。既存コードのスタイルに従う。
-
-# 出力
-- 丸数字（(1)(2)(3)等）は一切使用禁止。番号付きリスト（1. 2. 3.）を使うこと。これはソースコード、ドキュメント、Claude Code の回答すべてに適用する。
 
 # ワークフロー（必須）
 
-- **リポジトリへのあらゆる変更（コード・ドキュメント・設定ファイル）は、必ず `/bs-cc-plugins:start-task` でイシュー作成・ブランチ作成してから行う。**
-- ユーザーが「着手して」「やって」等と指示した場合でも、イシューとブランチが未作成なら先に作成する。
-- `main` での直接作業は禁止。
-- ブランチ名: `<種別>/<イシュー番号>`（例: `feature/123`, `bugfix/456`, `chore/789`）
 - コミット・プッシュ前に必ず `/bs-cc-plugins:maven-build` でローカルビルドを確認する（ドキュメントのみの変更を除く）。
-- PR 作成は `/bs-cc-plugins:create-pr` スキルに従う。
 - すべての変更は PR 経由で行う。
 - PR 本文の「関連イシュー」に `#<イシュー番号>` を記述してイシューと連携する。closing keyword（`Closes` / `Fixes` / `Resolves`）は使わない（マージ時の自動クローズを防ぎ、CI 成功確認後に `/bs-cc-plugins:approve-pr` でクローズ判断するため）。
 - CI が通っていない PR はマージしない。
-- **PR 承認は責任者のみ**。詳細: `.claude/rules/pr-approval.md`
 
 ## イシューラベル付与ルール
 
