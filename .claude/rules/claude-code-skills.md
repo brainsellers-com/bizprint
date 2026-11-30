@@ -1,5 +1,5 @@
 ---
-version: "1.10.1"
+version: "1.10.2"
 has_placeholders: true
 description: "Claude Code スキル設定ルール（ディレクトリ構成・フロントマター・登録一覧・プラグイン優先順位）"
 ---
@@ -132,8 +132,8 @@ plan モードで ExitPlanMode を呼ぶ**前に**、plan-reviewer エージェ�
 | プラグイン名 | 用途 |
 |---|---|
 | `bs-cc-plugins` | BrainSellers 共通ワークフロー |
-| `claude-md-management` | CLAUDE.md の監査・改善 |
-| `skill-creator` | スキルのレビュー・評価 |
+
+その他のプラグインは settings.json の `enabledPlugins` を参照する。
 
 ### bs-cc-plugins が提供するスキル・エージェント
 
