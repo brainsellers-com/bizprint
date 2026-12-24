@@ -1,12 +1,17 @@
 ---
-version: "1.10.2"
+version: "1.11.0"
 has_placeholders: true
-description: "Claude Code スキル設定ルール（ディレクトリ構成・フロントマター・登録一覧・プラグイン優先順位）"
+description: "Claude Code スキル設定ルール（ディレクトリ構成・フロントマター・登録一覧）"
+paths:
+  - ".claude/skills/**"
+  - ".claude/agents/**"
+  - "plugins/**/skills/**"
+  - "plugins/**/agents/**"
 ---
 
 # Claude Code スキル設定ルール
 
-このプロジェクトで Claude Code のカスタムスキルを追加・変更する際のルール。
+このプロジェクトで Claude Code のカスタムスキル・エージェントを追加・変更する際のルール。該当するファイルを Read / Write / Edit ツールで扱うときだけ読み込まれる。スキルの呼び出し方・同名スキルの優先順位・Plan モードの品質チェックは `project-common.md` にある。
 
 ## ディレクトリ構成（必須）
 
@@ -57,9 +62,12 @@ shell: powershell
 
 - **Purpose** — スコープと使用タイミング
 - **Usage** — 呼び出し方法
-- **手順**（番号付き） — 段階的な実行手順
+- **手順** — 実行手順。順序に意味がある場合は番号を付ける
 - **完了条件** — 何を満たせば完了か
-- **MUST** / **MUST NOT** — 制約事項
+
+次のセクションは、必要な場合だけ設ける:
+
+- **MUST** / **MUST NOT** — 手順の中に書けない、スキル全体にかかる制約。手順に書いた内容を再掲しない
 
 ## .gitignore との衝突に注意
 
@@ -89,45 +97,7 @@ Git 管理から除外されてしまう。
 - `AGENT.md` の先頭に YAML フロントマター（`name`, `description`, `tools`, `model` 等）が必要。
 - エージェントは親セッションとは独立したコンテキストで動作する。
 
-## Plan モードの品質チェック
-
-plan モードで ExitPlanMode を呼ぶ**前に**、plan-reviewer エージェントに plan のレビューを依頼すること。
-
-### 手順
-
-1. plan ファイルへの書き込みが完了したら、Agent ツールで plan-reviewer を起動する
-
-   ```
-   Agent ツール起動:
-     subagent_type: "bs-cc-plugins:plan-reviewer:plan-reviewer"
-     prompt: |
-       Plan をレビューしてください。
-       プロジェクトルート: <プロジェクトルートの絶対パス>
-       Plan ファイル: <plan ファイルの絶対パス>
-       イシュー: <対象イシューのタイトルと説明（分かる場合）>
-   ```
-
-   `subagent_type` は必ず `"bs-cc-plugins:plan-reviewer:plan-reviewer"` を使用する。無修飾の `"plan-reviewer"` や2セグメントの `"bs-cc-plugins:plan-reviewer"` ではプラグインエージェントが起動されないため使わないこと。
-
-2. plan-reviewer が **REVISE** を返した場合:
-   - 「修正必須事項」に基づいて plan ファイルを修正する
-   - 修正後、再レビューは行わず ExitPlanMode に進む（デフォルトが Opus 系となり運用コストが下がったため再レビューは省略とする）
-   - ユーザーへの plan 提示時に、修正した指摘事項と修正しなかった指摘事項（理由付き）を一覧で示す
-
-3. plan-reviewer が **APPROVED** を返した場合:
-   - ExitPlanMode に進む
-   - ユーザーへの plan 提示時に「plan-reviewer によるレビュー済み」と一言添える
-
-### 適用外
-
-以下の場合は plan-reviewer を省略してよい:
-
-- 単純なタイプミス修正・1行変更など、レビューのコストに見合わない軽微な変更
-- ユーザーが明示的にレビュー省略を指示した場合
-
 ## プラグイン（settings.json の enabledPlugins）
-
-プラグインのスキル・エージェントは `/<プラグイン名>:<スキル名>` で呼び出す。
 
 | プラグイン名 | 用途 |
 |---|---|
@@ -141,7 +111,7 @@ plan モードで ExitPlanMode を呼ぶ**前に**、plan-reviewer エージェ�
 |---|---|---|
 | スキル | `start-task` | イシュー・ブランチ作成（開発着手前に必須） |
 | スキル | `create-pr` | GitHub PR 作成 |
-| スキル | `approve-pr` | PR 承認・マージ・完了確認・ブランチ戻し |
+| スキル | `approve-pr` | PR 承認・マージ・完了確認・後始末 |
 | スキル | `check-review` | PR レビューコメント取得・指摘対応支援 |
 | スキル | `investigate-issue` | イシュー調査（不具合・仕様確認・機能改善・新機能の現状調査・対応方針策定・コメント投稿）、方針変更（実装中を含む）、追加レビュアー（QA 等）への回答 |
 | スキル | `pr-review` | PR レビュー実行（pr-reviewer エージェント起動） |
@@ -162,7 +132,7 @@ plan モードで ExitPlanMode を呼ぶ**前に**、plan-reviewer エージェ�
 
 ### プラグインとの同名スキルの優先順位
 
-ローカルスキルとプラグインスキルに同名がある場合、**必ずローカル版を使用する**。ローカル版は PJ 固有の要件（JDK バージョン、出力構成、セルフチェック項目等）を反映しているため、プラグイン版（汎用版）では不足する。
+ローカル版を優先する（`project-common.md`）。ローカル版でオーバーライドしているスキルは次のとおり。
 
 <!-- {{OVERRIDE_SKILLS_TABLE}} — ローカル版でオーバーライドするスキルをテーブルで記載 -->
 （なし）

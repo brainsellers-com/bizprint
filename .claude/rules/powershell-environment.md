@@ -1,7 +1,7 @@
 ---
-version: "1.3.2"
+version: "1.3.6"
 has_placeholders: true
-description: "PowerShell 実行環境ルール（UTF-8、AWS CLI 文字コード、エイリアス禁止、パイプ注意、Python UTF-8、ドットを含む -D 引数の引用符）"
+description: "PowerShell 実行環境ルール（UTF-8、AWS CLI 文字コード、エイリアス禁止、パイプ注意、Python UTF-8、ドットを含む -D 引数の引用符、ネイティブコマンドの終了コード残存）"
 ---
 
 # PowerShell 実行環境ルール
@@ -68,6 +68,29 @@ $env:AWS_CLI_FILE_ENCODING = 'UTF-8'
 ⚠️ sync-rules placeholder — AWS CLI の文字コードについて PJ 固有の補足があれば追記すること。マーカー行は削除禁止（sync-rules 更新保護に必要）。
 <!-- END {{AWS_CLI_PJ_NOTES}} -->
 
+## ネイティブコマンドの終了コードはブロック末尾まで残る
+
+PowerShell ツールの終了コードは、ブロック内で最後に実行したネイティブコマンドの `$LASTEXITCODE` になる。後続の cmdlet（`Write-Output` 等）が成功しても上書きされない。存在確認のために意図的に非0を返すコマンド（`git ls-remote --exit-code`（該当 ref がなければ exit 2）、`git show-ref --verify --quiet`（該当 ref がなければ exit 1）、`gh api` の 404（exit 1）等）を実行すると、出力が正常でもツールが `Exit code 2` 等のエラー表示になる。
+
+存在しないことが正常系（例: 既に削除済み）の分岐では、`$LASTEXITCODE` を 0 に戻す。
+
+```powershell
+git ls-remote --exit-code origin "refs/heads/<ブランチ名>" | Out-Null
+if ($LASTEXITCODE -eq 2) {
+    Write-Output "INFO: リモートブランチは既に削除済みです"
+    $global:LASTEXITCODE = 0   # 存在しないことは正常系。非0を残さない
+} elseif ($LASTEXITCODE -ne 0) {
+    # 2 以外の非0（不正なリモート・ネットワーク・認証エラー等の 128）は失敗。0 に戻さない
+    Write-Output "WARN: リモートブランチの存在確認に失敗しました (exit $LASTEXITCODE)"
+}
+```
+
+- 0 に戻すのは「存在しない」を示す結果の分岐に限る（複数の確認を 1 ブロックにまとめる場合の例外は、後述の「複数の確認を 1 ブロックにまとめる場合」の項目を参照）。それ以外の非0（128 等）は失敗として ERROR / WARN を出力し、0 に戻さない。0 か非0 かの 2 分岐で、非0 をまとめて INFO（既に削除済み）として扱ってはいけない
+- 「存在しない」を示す値はコマンドごとに異なる: `git ls-remote --exit-code` は 2、`git show-ref --verify --quiet` は 1（いずれも致命的なエラーは 128）。`gh api` は 404 も他の API エラーも exit 1 になるため、終了コードでは判定せず、レスポンス本文の `"status":"404"` で判定する
+- `gh issue view` / `gh pr view` も不在と他の失敗（通信・認証エラー等）は同じ exit 1 になる。出力を `2>&1` で受けて文字列化（`"$out"`）し、不在を示す文言で判別する（gh 2.89.0 で実測）: `gh issue view` は `Could not resolve to an issue or pull request`（PR 番号を渡すと exit 0 で `/pull/` の URL を返す）、`gh pr view` は `Could not resolve to a PullRequest`。不在以外の exit 1（`proxyconnect tcp: ...`・`HTTP 401: Bad credentials` 等）は失敗として扱い、「存在しない」「候補でない」に倒さない
+- 複数の確認を 1 ブロックにまとめる場合（start-task の手順 0c 等）に限り、各失敗をその場で ERROR / WARN 等の失敗を示す出力（`FAILED=` 等）として出力したうえで、ブロック末尾でまとめて 0 に戻してよい（失敗は出力だけで判断することになるため、その出力を省略しない）
+- 代入は `$global:LASTEXITCODE = 0` と書く（`$global:` 付きでの終了コード 0 への復帰を実測済み）
+
 ## `/dev/null` は使えない
 
 Bash の `cmd > /dev/null` 相当は PowerShell では `| Out-Null` または `$null` への代入:
@@ -114,7 +137,7 @@ PowerShell から直接 `aws`/`gh` を呼ぶ場合は該当しない。
 ## Unix 互換エイリアスは使用禁止・PowerShell ネイティブコマンドレットを使う
 
 PowerShell には `ls`・`cat`・`cp`・`mv`・`rm`・`mkdir`・`echo` 等の Unix 互換エイリアスが存在するが、**これらを使用してはいけない**。
-PowerShell ネイティブのコマンドレットを使うこと。
+名前が同じでも実体は PowerShell のコマンドレットで、`ls -la` のような Unix のオプションを渡すとエラーになるため。PowerShell ネイティブのコマンドレットを使うこと。
 
 | Unix 互換エイリアス | 使用禁止 | PowerShell ネイティブ（使用必須） |
 |---|---|---|
@@ -131,10 +154,10 @@ PowerShell ネイティブのコマンドレットを使うこと。
 
 ## `curl` は `.exe` を明示
 
-PowerShell の `curl` は `Invoke-WebRequest` のエイリアスで挙動が異なる。HTTP クライアントとして `curl` を使うなら `curl.exe` と明示する:
+PowerShell 7（pwsh）の `curl` は `curl.exe` に解決されるが、Windows PowerShell 5.1 では `Invoke-WebRequest` のエイリアスになり挙動が異なる。どちらでも同じ動作になるよう `curl.exe` と明示する:
 
 ```powershell
-# NG: Invoke-WebRequest が呼ばれる
+# NG: Windows PowerShell 5.1 では Invoke-WebRequest が呼ばれる
 curl https://example.com/api
 
 # OK: ネイティブの curl を使用

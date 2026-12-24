@@ -1,5 +1,5 @@
 ---
-version: "1.3.3"
+version: "1.4.0"
 has_placeholders: false
 description: "gh コマンド運用ルール（Issue/PR/CI/API）"
 ---
@@ -14,7 +14,6 @@ Claude Code が gh コマンドを**一発で成功**させるためのルール
 | 制限 | 回避策 |
 |---|---|
 | PR 作成者は自分の PR を approve できない | `gh pr merge --admin` でブランチ保護をバイパス |
-| ネイティブな親子イシュー関係がない | 親イシューの本文にタスクリスト（Markdown チェックボックス）で子イシューをリンク、または GitHub Projects の Sub-issues 機能を利用 |
 | ラベルは事前作成が必要 | `gh label create` で先に作成するか、既存ラベルを `gh label list` で確認 |
 
 ## Issue 操作
@@ -76,7 +75,7 @@ $desc = @'
 gh pr create --title "<title>" --body $desc --base <ターゲットブランチ>
 ```
 - `--base` でマージ先ブランチを指定。`<ターゲットブランチ>` はPJのメインブランチ（`main` / `develop` / `v5.2_BS` 等、PJごとに異なる）に置き換える。
-- ソースブランチの削除はマージ後に `git push origin --delete <ブランチ名>` で行う（作成時は不要）。ただし保護ブランチ・既定ブランチは削除しない（詳細は後述「保護ブランチ・既定ブランチの削除防止」）。
+- ソースブランチの削除は、マージ後に `/approve-pr` が行う（作成時は不要）。
 
 ### 既存 PR の確認
 ```powershell
@@ -112,98 +111,7 @@ gh pr view <PR番号> --json author --jq ".author.login"
 
 ## PR 承認・マージ
 
-承認・マージしてよいか（マージできる人・前提条件）は `pr-approval.md` に従う。本節は gh コマンドの手順のみを示す。
-
-### 承認（他者が作成した PR）
-
-```powershell
-gh pr review <PR番号> --approve
-```
-
-### 通常マージ（承認後）
-
-マージ・確認・ブランチ削除は同一 PowerShell ブロック内で実行すること（変数はブロック間で保持されない）。
-
-```powershell
-# headRefName は merge より前に取得する（マージ後にブランチ削除済みだと取得できなくなるリスクを回避）
-$prSource = gh pr view <PR番号> --json headRefName --jq ".headRefName"
-gh pr merge <PR番号> --merge
-$state = gh pr view <PR番号> --json state --jq ".state"
-# MERGED を確認できた場合のみブランチ削除判定へ（確認失敗時は削除しない）
-if ($state -eq "MERGED") {
-    # 保護ブランチ・既定ブランチは削除しない（詳細は後述）
-    $defaultBranch = gh repo view --json defaultBranchRef --jq ".defaultBranchRef.name"
-    $protected = gh api "repos/{owner}/{repo}/branches/$prSource" --jq ".protected" 2>$null
-    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($protected)) {
-        if ($protected -match '"status":\s*"404"') {
-            Write-Output "INFO: '$prSource' は既に削除済みのため削除不要です。"
-        } else {
-            Write-Output "WARN: '$prSource' の保護ブランチ判定に失敗したため、安全側に倒して削除をスキップします。"
-        }
-    } elseif ($protected -eq "true" -or $prSource -eq $defaultBranch) {
-        Write-Output "INFO: '$prSource' は保護ブランチまたは既定ブランチのため削除をスキップします。"
-    } else {
-        git push origin --delete $prSource
-    }
-} else {
-    Write-Output "ERROR: PR の state が MERGED ではありません ('$state')。ブランチ削除を中止します。"
-}
-```
-
-### バイパスマージ（自分が作成した PR）
-
-GitHub では自分が作成した PR を自分で承認できない。
-PR 作成者本人がマージする場合、`--admin` でブランチ保護ルールをバイパスして直接マージする。
-
-通常マージと同様に同一 PowerShell ブロック内で実行すること。
-
-```powershell
-$prSource = gh pr view <PR番号> --json headRefName --jq ".headRefName"
-gh pr merge <PR番号> --merge --admin
-$state = gh pr view <PR番号> --json state --jq ".state"
-# MERGED を確認できた場合のみブランチ削除判定へ（確認失敗時は削除しない）
-if ($state -eq "MERGED") {
-    # 保護ブランチ・既定ブランチは削除しない（詳細は後述）
-    $defaultBranch = gh repo view --json defaultBranchRef --jq ".defaultBranchRef.name"
-    $protected = gh api "repos/{owner}/{repo}/branches/$prSource" --jq ".protected" 2>$null
-    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($protected)) {
-        if ($protected -match '"status":\s*"404"') {
-            Write-Output "INFO: '$prSource' は既に削除済みのため削除不要です。"
-        } else {
-            Write-Output "WARN: '$prSource' の保護ブランチ判定に失敗したため、安全側に倒して削除をスキップします。"
-        }
-    } elseif ($protected -eq "true" -or $prSource -eq $defaultBranch) {
-        Write-Output "INFO: '$prSource' は保護ブランチまたは既定ブランチのため削除をスキップします。"
-    } else {
-        git push origin --delete $prSource
-    }
-} else {
-    Write-Output "ERROR: PR の state が MERGED ではありません ('$state')。ブランチ削除を中止します。"
-}
-```
-
-- `--admin` は Repository Admin 以上の権限が必要。
-- GitHub の approve を省略して直接マージする（`pr-approval.md` の承認・マージ条件の確認は省略しない）。
-
-### 保護ブランチ・既定ブランチの削除防止
-
-`git push origin --delete` の前に、head が保護ブランチまたは既定ブランチでないことを確認する。マージ先が既定ブランチ以外の PR では、head が長期運用の保護ブランチであるケースがあるため（逆マージ PR の head は本判定を行わず常に削除しない。詳細は `pr-approval.md` を参照）。
-
-```powershell
-gh api "repos/{owner}/{repo}/branches/<ブランチ名>" --jq ".protected"
-# true / false（文字列）。API エラー時は判定不能のため削除しない
-```
-
-`.protected` の取得に失敗した場合、レスポンスに `"status":"404"` を含む（実機確認済み）ときは「既に削除済みのため削除不要」として INFO で扱う（`delete_branch_on_merge` 有効なリポジトリではマージ直後に GitHub 側で削除済みのことがある）。それ以外の理由での失敗（API エラー・空文字）は安全側に倒して削除しない（WARN）。既定ブランチ自体が head の場合も削除対象外とする。
-
-### マージ完了の確認（**必須**）
-
-`gh pr merge` の出力だけでは信用しない。必ず state を確認する:
-
-```powershell
-gh pr view <PR番号> --json state --jq ".state"
-# "MERGED" を確認
-```
+承認・マージは `/bs-cc-plugins:approve-pr` で行う。`gh pr review --approve`・`gh pr merge`・ブランチ削除を含む手順は同スキルの SKILL.md を正とし、直接組み立てない。承認・マージしてよいか（マージできる人・前提条件）と、削除してはいけないブランチは `pr-approval.md` に従う。
 
 ### マージコミット SHA の取得
 ```powershell
