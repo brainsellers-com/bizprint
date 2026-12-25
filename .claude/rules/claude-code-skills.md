@@ -1,5 +1,5 @@
 ---
-version: "1.11.0"
+version: "1.11.1"
 has_placeholders: true
 description: "Claude Code スキル設定ルール（ディレクトリ構成・フロントマター・登録一覧）"
 paths:
@@ -40,7 +40,7 @@ shell: powershell
 - **インライン実行のスキル（`context: fork` なし）は `model: inherit` を必須とする。** スキルの `model:` 上書きは「現在のターンの残り」に適用される（公式 docs の skills frontmatter 表「The override applies for the rest of the current turn」）ため、スキル実行後の同一ターンで行うコーディング等の後続作業が意図しないモデルで実行される。また、Claude が Skill ツールで自発的に呼び出した場合は `model:` / `effort:` が無視される既知バグがあり（anthropics/claude-code#98898）、挙動が不定になる。
 - **model を指定してよいのは、`context: fork` のスキルとエージェントのみ。** fork スキルは単体で完結し、`AskUserQuestion` を使わず、会話文脈に依存しないものに限る（fork はサブエージェントとして隔離実行され、会話履歴を引き継がない）。
   - fork スキルの `model:` は fork 先サブエージェントのモデルになる（公式 docs: "With `context: fork`, the value sets the forked subagent's model instead"）。ただし Claude の Skill ツール経由で呼び出した場合にも適用されるかは本プラグインでは未検証（#79664 では有効と報告されている）。fork スキルを追加する際はサブエージェントの transcript の `model` で実測確認すること。
-- `model` には `sonnet` / `opus` / `haiku`、または `claude-opus-5-5` のような具体的なモデルID文字列を指定できる。`fable` はユーザーが明示的に指定した場合のみ使用する。
+- `model` には `sonnet` / `opus` / `haiku`、または具体的なモデル ID を指定できる（ID は公式のモデル一覧で確認する）。`fable` はユーザーが明示的に指定した場合のみ使用する。
 - `haiku` は、fork スキル・エージェントで、コーディング・リポジトリ内ファイル編集・破壊的操作・品質判断を含まない用途に限り許可する。`effort` は `medium` 以上とする。前提: Anthropic API かつ Claude Code v2.1.293 以上（他プロバイダや旧バージョンでは Haiku 4.5（200k）に解決される）。
 
 ### モデル選択基準
