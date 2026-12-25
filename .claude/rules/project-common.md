@@ -1,5 +1,5 @@
 ---
-version: "1.3.0"
+version: "1.3.1"
 has_placeholders: false
 description: "全 PJ 共通の規範（PR レビューのルーティング、基本方針、AWS 環境・運用、安全・制約、出力規約、シェル・gh、ワークフロー、プラグインのスキル・エージェント、Plan モードの品質チェック、コミットメッセージ規約）"
 ---
@@ -77,7 +77,7 @@ plan モードで ExitPlanMode を呼ぶ**前に**、plan-reviewer エージェ�
        Plan をレビューしてください。
        プロジェクトルート: <プロジェクトルートの絶対パス>
        Plan ファイル: <plan ファイルの絶対パス>
-       イシュー: <対象イシューのタイトルと説明（分かる場合）>
+       イシュー: <対象イシューのタイトルと説明、要件を追加・変更したコメント（分かる場合）>
    ```
 
    `subagent_type` は必ず `"bs-cc-plugins:plan-reviewer:plan-reviewer"` を使用する。無修飾の `"plan-reviewer"` や2セグメントの `"bs-cc-plugins:plan-reviewer"` ではプラグインエージェントが起動されないため使わないこと。

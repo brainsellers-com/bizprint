@@ -1,5 +1,5 @@
 ---
-version: "1.3.6"
+version: "1.3.7"
 has_placeholders: true
 description: "PowerShell 実行環境ルール（UTF-8、AWS CLI 文字コード、エイリアス禁止、パイプ注意、Python UTF-8、ドットを含む -D 引数の引用符、ネイティブコマンドの終了コード残存）"
 ---
@@ -7,7 +7,7 @@ description: "PowerShell 実行環境ルール（UTF-8、AWS CLI 文字コード
 # PowerShell 実行環境ルール
 
 本プロジェクトの開発・運用は Windows + PowerShell (pwsh) を前提とする。
-チーム共通で利用可能なツールは PowerShell と Python 3。`jq` は未導入。
+チーム共通で利用可能なツールは PowerShell と Python 3。`jq` は未導入。Python の起動コマンドは `python` とする（`python3` と `py` は、Python の入れ方によって使えないため）。
 
 ## API レスポンスの文字化けを見たら表示側を疑う
 
@@ -25,7 +25,7 @@ curl.exe -sS -H "X-API-Key: $apikey" "https://..." -o $env:TEMP\resp.json
 
 # または、Python3 の json.tool で整形（--no-ensure-ascii で日本語をそのまま出力）
 curl.exe -sS -H "X-API-Key: $apikey" "https://..." -o $env:TEMP\resp.json
-python3 -m json.tool --no-ensure-ascii $env:TEMP\resp.json
+python -m json.tool --no-ensure-ascii $env:TEMP\resp.json
 ```
 
 生バイト列を検証したい場合は `od -c` や Python3 の `.encode('utf-8').hex()` を使う。
@@ -104,13 +104,13 @@ $null = cmd
 aws lambda invoke --function-name xxx $env:TEMP\lambda_out.json
 ```
 
-## `gh`/`aws` の出力を `python3 -c` 等にパイプしない
+## `gh`/`aws` の出力を `python -c` 等にパイプしない
 
 PowerShell のパイプは文字列処理が独自で、Python の f-string 内の `[`・`\"`・`#` などが途中で壊れることがある。また `.exe` 系コマンドの出力完了前にパイプが閉じられ「パイプを閉じています」エラーになる場合がある。
 
 ```powershell
 # NG（壊れる可能性）
-gh api "repos/{owner}/{repo}/issues" | python3 -c "import sys,json; ..."
+gh api "repos/{owner}/{repo}/issues" | python -c "import sys,json; ..."
 
 # OK: --jq を使う（gh 組み込み）
 gh api "repos/{owner}/{repo}/issues" --jq ".[].title"
@@ -119,9 +119,9 @@ gh api "repos/{owner}/{repo}/issues" --jq ".[].title"
 $json = gh api "repos/{owner}/{repo}/issues"
 $json | ConvertFrom-Json | ForEach-Object { ... }
 
-# OK: 一旦ファイルに保存してから python3 で読み込む
+# OK: 一旦ファイルに保存してから python で読み込む
 gh api "repos/{owner}/{repo}/issues" | Out-File $env:TEMP\issues.json -Encoding utf8
-python3 -c "import json; d=json.load(open(r'$env:TEMP\issues.json', encoding='utf-8')); ..."
+python -c "import json; d=json.load(open(r'$env:TEMP\issues.json', encoding='utf-8')); ..."
 ```
 
 ## Git Bash での MSYS パス変換
@@ -184,7 +184,7 @@ sys.stderr.reconfigure(encoding="utf-8")
 
 ```powershell
 $env:PYTHONIOENCODING = "utf-8"
-python3 script.py
+python script.py
 ```
 
 `PYTHONIOENCODING` は Python スクリプト向け。AWS CLI（Python 製だが）の出力には効かないため、`PYTHONUTF8=1` を使う（「AWS CLI の出力・入力の文字コード」節）。

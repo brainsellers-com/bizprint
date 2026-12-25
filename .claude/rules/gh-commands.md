@@ -1,5 +1,5 @@
 ---
-version: "1.4.0"
+version: "1.4.1"
 has_placeholders: false
 description: "gh コマンド運用ルール（Issue/PR/CI/API）"
 ---
@@ -13,7 +13,7 @@ Claude Code が gh コマンドを**一発で成功**させるためのルール
 
 | 制限 | 回避策 |
 |---|---|
-| PR 作成者は自分の PR を approve できない | `gh pr merge --admin` でブランチ保護をバイパス |
+| PR 作成者は自分の PR を approve できない | `/bs-cc-plugins:approve-pr` を使う（作成者本人の場合のマージ方法も同スキルが判定する） |
 | ラベルは事前作成が必要 | `gh label create` で先に作成するか、既存ラベルを `gh label list` で確認 |
 
 ## Issue 操作
@@ -214,12 +214,12 @@ gh api "repos/{owner}/{repo}/pulls/<PR番号>" --jq ".merge_commit_sha"
 
 ## PowerShell 固有の落とし穴
 
-### 1. `gh` の出力を `python3 -c` にパイプしない
+### 1. `gh` の出力を `python -c` にパイプしない
 PowerShell のパイプは文字列解析が独自で、Python の f-string 内の `[`・`\"`・`#` 等が壊れる。また `.exe` 出力完了前にパイプが閉じられ「パイプを閉じています」エラーになる。
 
 ```powershell
 # NG
-gh api "repos/{owner}/{repo}/issues" | python3 -c "import sys,json; ..."
+gh api "repos/{owner}/{repo}/issues" | python -c "import sys,json; ..."
 
 # OK: --jq を使う（gh 組み込み）
 gh api "repos/{owner}/{repo}/issues" --jq ".[].title"
