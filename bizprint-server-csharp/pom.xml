@@ -173,7 +173,7 @@
                 </executions>
             </plugin>
 
-            <!-- MsBuildでビルド -->
+            <!-- MsBuildでビルド（CI で出力を UTF-8 にするため msbuild.cmd 経由で呼び出す） -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
@@ -186,7 +186,7 @@
                             <goal>exec</goal>
                         </goals>
                         <configuration>
-                            <executable>MSBuild.exe</executable>
+                            <executable>${project.basedir}/../config/msbuild.cmd</executable>
                             <arguments>
                                 <argument>src/BizPrint-Server-CSharp.csproj</argument>
                                 <argument>/p:Configuration=Release</argument>
