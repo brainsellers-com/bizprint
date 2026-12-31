@@ -239,7 +239,8 @@
                         <configuration>
                             <executable>${project.basedir}/../config/msbuild.cmd</executable>
                             <arguments>
-                                <argument>${build.srcDirectory}/BizPrint-Client.sln</argument>
+                                <!-- .cmd の起動では、実行ファイルと引数の両方に空白があると引用符が外れて失敗するため、相対パスで渡す -->
+                                <argument>target/temp-src/BizPrint-Client.sln</argument>
                                 <argument>/p:Configuration=Release</argument>
                             </arguments>
                         </configuration>
