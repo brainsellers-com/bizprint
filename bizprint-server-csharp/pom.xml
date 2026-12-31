@@ -173,7 +173,7 @@
                 </executions>
             </plugin>
 
-            <!-- MsBuildでビルド -->
+            <!-- MsBuildでビルド（CI で出力を UTF-8 にするため msbuild.cmd 経由で呼び出す） -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
@@ -186,8 +186,11 @@
                             <goal>exec</goal>
                         </goals>
                         <configuration>
-                            <executable>MSBuild.exe</executable>
+                            <executable>cmd.exe</executable>
                             <arguments>
+                                <!-- パスの空白・括弧・& を cmd.exe が誤って解釈しないよう、絶対パスを渡さず相対パスだけで起動する -->
+                                <argument>/c</argument>
+                                <argument>..\config\msbuild.cmd</argument>
                                 <argument>src/BizPrint-Server-CSharp.csproj</argument>
                                 <argument>/p:Configuration=Release</argument>
                             </arguments>

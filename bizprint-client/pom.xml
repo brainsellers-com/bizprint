@@ -229,7 +229,7 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.0.0</version>
                 <executions>
-                    <!-- MsBuildでビルド -->
+                    <!-- MsBuildでビルド（CI で出力を UTF-8 にするため msbuild.cmd 経由で呼び出す） -->
                     <execution>
                         <id>build-csharp-project</id>
                         <phase>compile</phase>
@@ -237,9 +237,12 @@
                             <goal>exec</goal>
                         </goals>
                         <configuration>
-                            <executable>MSBuild.exe</executable>
+                            <executable>cmd.exe</executable>
                             <arguments>
-                                <argument>${build.srcDirectory}/BizPrint-Client.sln</argument>
+                                <!-- パスの空白・括弧・& を cmd.exe が誤って解釈しないよう、絶対パスを渡さず相対パスだけで起動する -->
+                                <argument>/c</argument>
+                                <argument>..\config\msbuild.cmd</argument>
+                                <argument>target/temp-src/BizPrint-Client.sln</argument>
                                 <argument>/p:Configuration=Release</argument>
                             </arguments>
                         </configuration>
