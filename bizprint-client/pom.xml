@@ -237,9 +237,11 @@
                             <goal>exec</goal>
                         </goals>
                         <configuration>
-                            <executable>${project.basedir}/../config/msbuild.cmd</executable>
+                            <executable>cmd.exe</executable>
                             <arguments>
-                                <!-- .cmd の起動では、実行ファイルと引数の両方に空白があると引用符が外れて失敗するため、相対パスで渡す -->
+                                <!-- パスの空白・括弧・& を cmd.exe が誤って解釈しないよう、絶対パスを渡さず相対パスだけで起動する -->
+                                <argument>/c</argument>
+                                <argument>..\config\msbuild.cmd</argument>
                                 <argument>target/temp-src/BizPrint-Client.sln</argument>
                                 <argument>/p:Configuration=Release</argument>
                             </arguments>
