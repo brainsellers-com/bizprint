@@ -40,7 +40,7 @@ bizprint は biz-Stream の印刷系モジュールを独立させたもの。
 ### よく使うコマンド
 
 ```powershell
-# 一括ビルド（JAVA_HOME に JDK 8 を設定済みであること）
+# 一括ビルド（JAVA_HOME に JDK 8 以上を設定済みであること。CI は JDK 21）
 mvn clean install
 
 # テスト実行
