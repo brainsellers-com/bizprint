@@ -40,6 +40,7 @@ $client = Import-Assembly $ClientDll
 $tool = Import-Assembly $ExtractToolExe
 
 $pdfText = '%PDF-1.4 dummy'
+$paramText = 'jobName=test'
 $failed = 0
 
 function Write-Result([string]$name, [bool]$ok, [string]$detail) {
@@ -49,6 +50,26 @@ function Write-Result([string]$name, [bool]$ok, [string]$detail) {
         Write-Host "[FAIL] $name ($detail)"
         $script:failed++
     }
+}
+
+function Test-Content([byte[]]$pdf, [byte[]]$param) {
+    return [Text.Encoding]::ASCII.GetString($pdf) -eq $pdfText -and [Text.Encoding]::UTF8.GetString($param) -eq $paramText
+}
+
+# クライアント本体で展開する（パスワードは Base64 で受け取る）
+function Open-WithClient([byte[]]$spp, [string]$password) {
+    $extracter = [Activator]::CreateInstance($client.GetType('BizPrintCommon.SppExtracter', $true))
+    [void]$extracter.InitPass([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($password)))
+    $code = $extracter.DoExtract($spp)
+    return @{ Code = $code; Ok = ($code -eq 0 -and (Test-Content $extracter.PdfFileByte $extracter.ParamFileByte)) }
+}
+
+# spp 展開ツールで展開する（パスワードは平文で受け取る）
+function Open-WithTool([byte[]]$spp, [string]$password) {
+    $extractor = [Activator]::CreateInstance($tool.GetType('SppFileExtractTool.SppExtracorForTool', $true), $true)
+    [void]$extractor.InitPass($password)
+    $code = $extractor.DoExtract($spp)
+    return @{ Code = $code; Ok = ($code -eq 0 -and (Test-Content $extractor.PdfByte $extractor.ParamByte)) }
 }
 
 # すべてが未置換でもキーは一致するため、クライアントのキーが置換済みであることを先に確認する
@@ -63,22 +84,19 @@ foreach ($case in @(@{ Name = 'password'; Value = 'test' }, @{ Name = 'nopasswor
     $creator.setPassword($case.Value)
     $spps = [ordered]@{
         'server-java'   = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath (Join-Path $JavaSppDir "java-$($case.Name).spp")).ProviderPath)
-        'server-csharp' = $creator.createCompressedSpp('jobName=test', 'job', [Text.Encoding]::ASCII.GetBytes($pdfText))
+        'server-csharp' = $creator.createCompressedSpp($paramText, 'job', [Text.Encoding]::ASCII.GetBytes($pdfText))
     }
     foreach ($source in $spps.Keys) {
-        # クライアント本体（パスワードは Base64 で受け取る）
-        $extracter = [Activator]::CreateInstance($client.GetType('BizPrintCommon.SppExtracter', $true))
-        [void]$extracter.InitPass([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($case.Value)))
-        $code = $extracter.DoExtract($spps[$source])
-        $ok = $code -eq 0 -and [Text.Encoding]::ASCII.GetString($extracter.PdfFileByte) -eq $pdfText
-        Write-Result "$source -> client ($($case.Name))" $ok "code=$code"
+        $result = Open-WithClient $spps[$source] $case.Value
+        Write-Result "$source -> client ($($case.Name))" $result.Ok "code=$($result.Code)"
+        $result = Open-WithTool $spps[$source] $case.Value
+        Write-Result "$source -> SppFileExtractTool ($($case.Name))" $result.Ok "code=$($result.Code)"
 
-        # spp 展開ツール（パスワードは平文で受け取る）
-        $extractor = [Activator]::CreateInstance($tool.GetType('SppFileExtractTool.SppExtracorForTool', $true), $true)
-        [void]$extractor.InitPass($case.Value)
-        $code = $extractor.DoExtract($spps[$source])
-        $ok = $code -eq 0 -and [Text.Encoding]::ASCII.GetString($extractor.PdfByte) -eq $pdfText
-        Write-Result "$source -> SppFileExtractTool ($($case.Name))" $ok "code=$code"
+        # 誤ったパスワードでは開けないこと（102 と -1 はパスワードエラー）
+        $result = Open-WithClient $spps[$source] 'wrong'
+        Write-Result "$source -> client ($($case.Name), wrong password is rejected)" ($result.Code -eq 102) "code=$($result.Code)"
+        $result = Open-WithTool $spps[$source] 'wrong'
+        Write-Result "$source -> SppFileExtractTool ($($case.Name), wrong password is rejected)" ($result.Code -eq -1) "code=$($result.Code)"
     }
 }
 
