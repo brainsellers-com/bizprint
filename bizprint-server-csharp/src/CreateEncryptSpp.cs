@@ -31,8 +31,8 @@ namespace com.brainsellers.bizstream.bizprint
         /// <summary>sppパスワード固定部分後半</summary>
         const String constPassAfter = "___RANDOM_STRINGS2___";
 
-        /// <summary>sppパスワード全体</summary>
-        private String sppPassword = constPassBefore + constPassAfter;
+        /// <summary>sppパスワードのユーザ指定部分</summary>
+        private String sppPassword = "";
 
         /// <summary>送信パラメータファイル名</summary>
         protected String bsParamName = "param.txt";
