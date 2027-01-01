@@ -62,16 +62,6 @@
                         </goals>
                         <configuration>
                             <target>
-                                <!-- プロパティが未定義のときのみランダム生成 -->
-                                <condition property="needGenerate" value="true" else="false">
-                                    <and>
-                                        <not><isset property="randomString1" /></not>
-                                        <not><isset property="randomString2" /></not>
-                                    </and>
-                                </condition>
-
-                                <echo message="needGenerate = ${needGenerate}" />
-
                                 <!-- 出力先のクラス用ディレクトリを明示的に作成 -->
                                 <mkdir dir="target/classes" />
 

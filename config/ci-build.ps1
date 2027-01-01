@@ -38,6 +38,9 @@ if ($env:SPP_KEY1 -or $env:SPP_KEY2) {
     $env:SPP_TEST_EXPECTED_KEY2 = $env:SPP_KEY2
 } else {
     Write-Output "::notice::${label}: random"
+    # 同じセッションで先に固定キーのビルドをした場合の期待値を残さない
+    $env:SPP_TEST_EXPECTED_KEY1 = $null
+    $env:SPP_TEST_EXPECTED_KEY2 = $null
 }
 
 mvn clean $goal -B

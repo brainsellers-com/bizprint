@@ -377,6 +377,8 @@ mvn clean install "-DrandomString1=キー1" "-DrandomString2=キー2"
 
 記号を含むキーは、コマンドラインで解釈されて正しく渡らない場合があるため、引数ではなく環境変数 `SPP_KEY1`（`randomString1`）/ `SPP_KEY2`（`randomString2`）で指定してください。
 
+環境変数で指定するキーに使用できる文字は、ASCII の英数字と記号です。ただし、空白、`"`、`$`、`\` は使用できません（含まれている場合はビルドが失敗します）。
+
 CI（`build.yml`）では、テスト用の固定キーを指定したビルドも実行し、指定値が反映されることを確認しています。
 
 #### GitHub Actions で固定キーを使う
@@ -393,7 +395,7 @@ CI（`build.yml`）では、テスト用の固定キーを指定したビルド�
 
 登録手順:
 
-1. リポジトリの **Settings** → **Secrets and variables** → **Actions** を開き、**Secrets** タブの **New repository secret** で次の 2 つを登録します。**Variables** は値がログに表示されるため使用しないでください。
+1. リポジトリの **Settings** → **Secrets and variables** → **Actions** を開き、**Secrets** タブの **New repository secret** で次の 2 つを登録します。**Variables** は値がログに表示されるため使用しないでください。使用できる文字は、上記の環境変数で指定する場合と同じです。
    - `SPP_KEY1`: 前半のキー（`randomString1`）
    - `SPP_KEY2`: 後半のキー（`randomString2`）
 
@@ -408,8 +410,6 @@ CI（`build.yml`）では、テスト用の固定キーを指定したビルド�
 3. 実行結果の注釈が `SPP encryption key: fixed` であることを確認します。`random` の場合は、Secrets が登録されていません。`SPP encryption key (test build): fixed` は固定キーのテスト用ビルドの注釈で、登録の有無に関係なく常に表示されます。
 
 ランダムなキーに戻す場合は、2 つの Secrets を両方とも削除します。
-
-キーに使用できる文字は、ASCII の英数字と記号です。ただし、空白、`"`、`$`、`\` は使用できません（含まれている場合はビルドが失敗します）。
 
 ## param.txt フォーマット
 
