@@ -377,7 +377,37 @@ mvn clean install "-DrandomString1=キー1" "-DrandomString2=キー2"
 
 CI（`build.yml`）では、テスト用の固定キーを指定したビルドも実行し、指定値が反映されることを確認しています。
 
-GitHub Actions（`build.yml` / `release.yml`）では、リポジトリの Secrets に `SPP_KEY1` / `SPP_KEY2` を両方登録すると固定キーでビルドします。両方とも未登録の場合と、Secrets が渡らない PR（フォーク・Dependabot）ではランダムなキーになり、片方だけの場合はビルドが失敗します。どちらでビルドしたかは、実行結果の注釈（`SPP encryption key: fixed` / `random`）で確認できます。
+#### GitHub Actions で固定キーを使う
+
+`build.yml` と `release.yml` は、リポジトリの Secrets に登録したキーでビルドできます。キーの組み合わせと動作は次のとおりです。
+
+| Secrets の状態 | 動作 |
+|---|---|
+| `SPP_KEY1` / `SPP_KEY2` を両方登録 | 固定キーでビルドし、指定値が反映されたことも確認する |
+| 両方とも未登録 | ランダムなキーでビルドする |
+| 片方だけ登録 | ビルドが失敗する |
+
+フォークと Dependabot の PR には Secrets が渡らないため、登録済みでもランダムなキーになります。
+
+登録手順:
+
+1. リポジトリの **Settings** → **Secrets and variables** → **Actions** を開き、**Secrets** タブの **New repository secret** で次の 2 つを登録します。**Variables** は値がログに表示されるため使用しないでください。
+   - `SPP_KEY1`: 前半のキー（`randomString1`）
+   - `SPP_KEY2`: 後半のキー（`randomString2`）
+
+   GitHub CLI を使う場合は、次のコマンドを実行し、表示される入力欄に値を入力します。
+
+   ```powershell
+   gh secret set SPP_KEY1
+   gh secret set SPP_KEY2
+   ```
+
+2. **Actions** の **Build** を `main` ブランチで手動実行します（**Run workflow**）。
+3. 実行結果の注釈のうち、**Build with Maven** の結果が `SPP encryption key: fixed` であることを確認します。その前の固定キーのテストも `fixed` を出力するため、注釈が 2 件とも `fixed` であれば固定キーです。`random` がある場合は、Secrets が登録されていません。
+
+ランダムなキーに戻す場合は、2 つの Secrets を両方とも削除します。
+
+動作を確認しているのは英数字のキーだけです。記号を含むキーを使う場合は、事前にビルドと互換性テストが成功することを確認してください。
 
 ## param.txt フォーマット
 
