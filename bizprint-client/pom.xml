@@ -129,6 +129,33 @@
                              </target>
                         </configuration>
                     </execution>
+                    <!-- spp の互換性テスト用に、Java 版サーバーライブラリの配布 jar で spp を作成 -->
+                    <execution>
+                        <id>create-java-spp</id>
+                        <phase>integration-test</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <path id="server.java.classpath">
+                                    <fileset dir="${project.basedir}/../bizprint-server-java/target" includes="*.jar"/>
+                                </path>
+                                <mkdir dir="${project.build.directory}/interop-test/classes"/>
+                                <javac srcdir="${project.basedir}/interop-test"
+                                       destdir="${project.build.directory}/interop-test/classes"
+                                       classpathref="server.java.classpath"
+                                       encoding="UTF-8" includeantruntime="false"/>
+                                <java classname="CreateJavaSpp" fork="true" failonerror="true">
+                                    <classpath>
+                                        <pathelement location="${project.build.directory}/interop-test/classes"/>
+                                        <path refid="server.java.classpath"/>
+                                    </classpath>
+                                    <arg file="${project.build.directory}/interop-test"/>
+                                </java>
+                            </target>
+                        </configuration>
+                    </execution>
 
                 </executions>
             </plugin>
@@ -281,6 +308,25 @@
                             <successCodes>
                                 <successCode>0</successCode>
                             </successCodes>
+                        </configuration>
+                    </execution>
+                    <!-- サーバー（Java / C#）で作成した spp をクライアントで開けることを確認（暗号化キーの一致を検証） -->
+                    <execution>
+                        <id>spp-interop-test</id>
+                        <phase>integration-test</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <!-- BizPrintCommon.dll が x86 のため 32bit 版を使う -->
+                            <executable>${env.SYSTEMROOT}/SysWOW64/WindowsPowerShell/v1.0/powershell.exe</executable>
+                            <arguments>
+                                <argument>-NoProfile</argument>
+                                <argument>-ExecutionPolicy</argument>
+                                <argument>Bypass</argument>
+                                <argument>-File</argument>
+                                <argument>interop-test/SppInteropTest.ps1</argument>
+                            </arguments>
                         </configuration>
                     </execution>
 

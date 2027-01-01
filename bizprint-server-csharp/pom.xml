@@ -94,7 +94,8 @@
                                 <mkdir dir="${project.build.directory}/temp-src"/>
                                 <copy todir="${project.build.directory}/temp-src">
                                     <!--<fileset dir="${project.build.sourceDirectory}"/>-->
-                                    <fileset dir="${project.basedir}/src"/>
+                                    <!-- src 直下でビルドした古い成果物を持ち込まない -->
+                                    <fileset dir="${project.basedir}/src" excludes="bin/**,obj/**"/>
                                 </copy>
 
                                 <!-- コピーされたファイルを確認 -->
@@ -104,9 +105,11 @@
 
                                 <!-- 置換処理：テンポラリディレクトリ内のファイルを置換 -->
                                 <replace file="${project.build.directory}/temp-src/CreateEncryptSpp.cs"
-                                         token="___RANDOM_STRINGS1___" value="${randomString1}"/>
+                                         token="___RANDOM_STRINGS1___" value="${randomString1}"
+                                         encoding="ISO-8859-1"/>
                                 <replace file="${project.build.directory}/temp-src/CreateEncryptSpp.cs"
-                                         token="___RANDOM_STRINGS2___" value="${randomString2}"/>
+                                         token="___RANDOM_STRINGS2___" value="${randomString2}"
+                                         encoding="ISO-8859-1"/>
 
                                 <!-- プロパティのデバッグ出力 -->
                                 <echo>
@@ -151,7 +154,7 @@
                             </resources>
                         </configuration>
                     </execution>
-                    <!-- src/bin/Releaseフォルダに出来た成果物をtargetへコピー -->
+                    <!-- temp-src/bin/Releaseフォルダに出来た成果物をtargetへコピー -->
                     <execution>
                         <id>copy-release-files</id>
                         <phase>package</phase>
@@ -162,7 +165,7 @@
                             <outputDirectory>${project.build.directory}</outputDirectory>
                             <resources>
                                 <resource>
-                                    <directory>src/bin/Release</directory>
+                                    <directory>${build.srcDirectory}/bin/Release</directory>
                                     <includes>
                                         <include>**/*</include>
                                     </includes>
@@ -191,7 +194,7 @@
                                 <!-- パスの空白・括弧・& を cmd.exe が誤って解釈しないよう、絶対パスを渡さず相対パスだけで起動する -->
                                 <argument>/c</argument>
                                 <argument>..\config\msbuild.cmd</argument>
-                                <argument>src/BizPrint-Server-CSharp.csproj</argument>
+                                <argument>target/temp-src/BizPrint-Server-CSharp.csproj</argument>
                                 <argument>/p:Configuration=Release</argument>
                             </arguments>
                         </configuration>

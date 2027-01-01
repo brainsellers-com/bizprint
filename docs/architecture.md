@@ -365,6 +365,7 @@ RANDOM_STRING_1 + ユーザーパスワード + RANDOM_STRING_2
    - `randomString2`: 12 文字のランダム文字列
 3. 生成された値は `target/generated-props.properties` に書き出されます。
 4. 各サブモジュール（`bizprint-server-java`、`bizprint-server-csharp`、`bizprint-client`）のビルド時に、ソースコード内のプレースホルダ `___RANDOM_STRINGS1___` / `___RANDOM_STRINGS2___` がこの値で置換されます。
+5. `bizprint-client` の `integration-test` フェーズで、Java 版・C# 版のサーバーライブラリで作成した spp をクライアントと `SppFileExtractTool` で開けることを確認します（`bizprint-client/interop-test`）。キーが一致しない場合はビルドが失敗します。
 
 サーバーとクライアントで同一のキーが必要なため、一部モジュールのみのビルドは不可です。必ず `mvn clean install` で一括ビルドしてください。
 
