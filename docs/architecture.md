@@ -375,6 +375,8 @@ RANDOM_STRING_1 + ユーザーパスワード + RANDOM_STRING_2
 mvn clean install "-DrandomString1=キー1" "-DrandomString2=キー2"
 ```
 
+記号を含むキーは、コマンドラインで解釈されて正しく渡らない場合があるため、引数ではなく環境変数 `SPP_KEY1`（`randomString1`）/ `SPP_KEY2`（`randomString2`）で指定してください。
+
 CI（`build.yml`）では、テスト用の固定キーを指定したビルドも実行し、指定値が反映されることを確認しています。
 
 #### GitHub Actions で固定キーを使う
@@ -403,11 +405,11 @@ CI（`build.yml`）では、テスト用の固定キーを指定したビルド�
    ```
 
 2. **Actions** の **Build** を `main` ブランチで手動実行します（**Run workflow**）。
-3. 実行結果の注釈のうち、**Build with Maven** の結果が `SPP encryption key: fixed` であることを確認します。その前の固定キーのテストも `fixed` を出力するため、注釈が 2 件とも `fixed` であれば固定キーです。`random` がある場合は、Secrets が登録されていません。
+3. 実行結果の注釈が `SPP encryption key: fixed` であることを確認します。`random` の場合は、Secrets が登録されていません。`SPP encryption key (test build): fixed` は固定キーのテスト用ビルドの注釈で、登録の有無に関係なく常に表示されます。
 
 ランダムなキーに戻す場合は、2 つの Secrets を両方とも削除します。
 
-動作を確認しているのは英数字のキーだけです。記号を含むキーを使う場合は、事前にビルドと互換性テストが成功することを確認してください。
+キーに使用できる文字は、ASCII の英数字と記号です。ただし、空白、`"`、`$`、`\` は使用できません（含まれている場合はビルドが失敗します）。
 
 ## param.txt フォーマット
 

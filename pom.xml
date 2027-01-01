@@ -43,6 +43,7 @@
     <!--
      暗号化キーを固定したい場合は、ビルド時に次のように指定する（公開リポジトリに残るため、キーをこのファイルに書かない）
        mvn clean install "-DrandomString1=キー1" "-DrandomString2=キー2"
+     記号を含むキーはコマンドラインで解釈されるため、環境変数 SPP_KEY1 / SPP_KEY2 で指定する
     -->
 
     <build>
@@ -91,6 +92,24 @@ public class RandomStringGenerator {
         String random1 = UUID.randomUUID().toString().replace("-", "").substring(0, 10);
         String random2 = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
 
+        // Use the fixed keys if specified. Never print the values.
+        String key1 = System.getenv("SPP_KEY1");
+        String key2 = System.getenv("SPP_KEY2");
+        boolean hasKey1 = key1 != null && !key1.isEmpty();
+        boolean hasKey2 = key2 != null && !key2.isEmpty();
+        if (hasKey1 != hasKey2) {
+            throw new IllegalArgumentException("Set both SPP_KEY1 and SPP_KEY2, or neither.");
+        }
+        if (hasKey1) {
+            // Printable ASCII except space, double quote (0x22), dollar sign (0x24) and backslash (0x5C)
+            String allowed = "[\\x21\\x23\\x25-\\x5B\\x5D-\\x7E]+";
+            if (!key1.matches(allowed) || !key2.matches(allowed)) {
+                throw new IllegalArgumentException("SPP_KEY1 or SPP_KEY2 contains an unsupported character.");
+            }
+            random1 = key1;
+            random2 = key2;
+        }
+
         try (FileWriter writer = new FileWriter("target/generated-props.properties")) {
             writer.write("randomString1=" + random1 + "\n");
             writer.write("randomString2=" + random2 + "\n");
@@ -107,7 +126,7 @@ public class RandomStringGenerator {
                                 <!-- Javaクラスを実行 -->
                                 <java classname="com.brainsellers.util.RandomStringGenerator"
                                       classpath="target/classes"
-                                      fork="true" />
+                                      fork="true" failonerror="true" />
                             </target>
                         </configuration>
                     </execution>

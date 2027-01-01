@@ -90,6 +90,6 @@ mvn editorconfig:check -pl bizprint-server-java
 - Claude Code がコミットする場合は末尾に `Co-Authored-By: <モデル名> <noreply@anthropic.com>` を付与する。
 
 ## CI
-- GitHub Actions（self-hosted Windows ランナー）で `mvn clean install` を実行。
+- GitHub Actions（self-hosted Windows ランナー）で `config/ci-build.ps1`（`mvn clean install`）を実行。`build.yml` は、その前に固定の暗号化キーでのテスト用ビルド（`mvn clean verify`）も実行する。
 - PR 作成時と main への push 時に自動実行。手動実行（`workflow_dispatch`）も可能。
 - `release.yml`: タグ push 時にリリースワークフローを実行。

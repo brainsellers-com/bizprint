@@ -42,10 +42,10 @@ jobs:
       - name: Test build with fixed encryption keys
         shell: pwsh
         env:
-          # テスト専用のダミー値（製品のキーを書かない）
-          SPP_KEY1: TestFixedKey1
-          SPP_KEY2: TestFixedKey2
-        run: ./config/ci-build.ps1 -Goal verify
+          # テスト専用のダミー値（製品のキーを書かない）。使用できる記号をすべて含める
+          SPP_KEY1: '&Test1!#%''()*+,-./:;<=>?@[]^_`{|}~'
+          SPP_KEY2: '~}|{`_^][@?>=<;:/.-,+*)(''&%#!Test2'
+        run: ./config/ci-build.ps1 -KeyTest
 
       # Secrets が登録されていれば固定の暗号化キー、なければランダムなキーでビルドする
       - name: Build with Maven
