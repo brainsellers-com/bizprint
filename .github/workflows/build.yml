@@ -37,16 +37,23 @@ jobs:
       - name: Check Java version
         run: java -version
 
+      # 固定の暗号化キーを指定したビルドで、指定値の反映と spp の互換性を確認する。
+      # 後続の通常ビルドが clean で作り直すため、アップロードする成果物には含まれない。
+      - name: Test build with fixed encryption keys
+        shell: pwsh
+        env:
+          # テスト専用のダミー値（製品のキーを書かない）。使用できる記号をすべて含める
+          SPP_KEY1: '&Test1!#%''()*+,-./:;<=>?@[]^_`{|}~'
+          SPP_KEY2: '~}|{`_^][@?>=<;:/.-,+*)(''&%#!Test2'
+        run: ./config/ci-build.ps1 -KeyTest
+
+      # Secrets が登録されていれば固定の暗号化キー、なければランダムなキーでビルドする
       - name: Build with Maven
         shell: pwsh
         env:
-          # MSBuild の出力を UTF-8 にする（config/msbuild.cmd が参照する）
-          MSBUILD_CODEPAGE: '65001'
-        run: |
-          # 日本語 Windows では Maven の JVM が MS932 で出力し CI ログで文字化けするため UTF-8 にする。
-          # JDK 19 以降は file.encoding だけでは標準出力の文字コードが変わらないため stdout / stderr も指定する。
-          $env:MAVEN_OPTS = "$env:MAVEN_OPTS -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8".Trim()
-          mvn clean install -B
+          SPP_KEY1: ${{ secrets.SPP_KEY1 }}
+          SPP_KEY2: ${{ secrets.SPP_KEY2 }}
+        run: ./config/ci-build.ps1
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7

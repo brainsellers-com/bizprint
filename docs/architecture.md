@@ -369,7 +369,47 @@ RANDOM_STRING_1 + ユーザーパスワード + RANDOM_STRING_2
 
 サーバーとクライアントで同一のキーが必要なため、一部モジュールのみのビルドは不可です。必ず `mvn clean install` で一括ビルドしてください。
 
-`pom.xml` の `<properties>` セクションで `randomString1` / `randomString2` を明示的に指定することで、ランダム生成を抑制して固定値を使用することも可能です。
+ビルド時に `randomString1` / `randomString2` を指定すると、ランダムな値の代わりに固定値を使用できます。キーが公開リポジトリに残らないよう、`pom.xml` には書かずに引数で渡してください。
+
+```powershell
+mvn clean install "-DrandomString1=キー1" "-DrandomString2=キー2"
+```
+
+記号を含むキーは、コマンドラインで解釈されて正しく渡らない場合があるため、引数ではなく環境変数 `SPP_KEY1`（`randomString1`）/ `SPP_KEY2`（`randomString2`）で指定してください。
+
+環境変数で指定するキーに使用できる文字は、ASCII の英数字と記号です。ただし、空白、`"`、`$`、`\` は使用できません（含まれている場合はビルドが失敗します）。
+
+CI（`build.yml`）では、テスト用の固定キーを指定したビルドも実行し、指定値が反映されることを確認しています。
+
+#### GitHub Actions で固定キーを使う
+
+`build.yml` と `release.yml` は、リポジトリの Secrets に登録したキーでビルドできます。キーの組み合わせと動作は次のとおりです。
+
+| Secrets の状態 | 動作 |
+|---|---|
+| `SPP_KEY1` / `SPP_KEY2` を両方登録 | 固定キーでビルドし、指定値が反映されたことも確認する |
+| 両方とも未登録 | ランダムなキーでビルドする |
+| 片方だけ登録 | ビルドが失敗する |
+
+フォークと Dependabot の PR には Secrets が渡らないため、登録済みでもランダムなキーになります。
+
+登録手順:
+
+1. リポジトリの **Settings** → **Secrets and variables** → **Actions** を開き、**Secrets** タブの **New repository secret** で次の 2 つを登録します。**Variables** は値がログに表示されるため使用しないでください。使用できる文字は、上記の環境変数で指定する場合と同じです。
+   - `SPP_KEY1`: 前半のキー（`randomString1`）
+   - `SPP_KEY2`: 後半のキー（`randomString2`）
+
+   GitHub CLI を使う場合は、次のコマンドを実行し、表示される入力欄に値を入力します。
+
+   ```powershell
+   gh secret set SPP_KEY1
+   gh secret set SPP_KEY2
+   ```
+
+2. **Actions** の **Build** を `main` ブランチで手動実行します（**Run workflow**）。
+3. 実行結果の注釈が `SPP encryption key: fixed` であることを確認します。`random` の場合は、Secrets が登録されていません。`SPP encryption key (test build): fixed` は固定キーのテスト用ビルドの注釈で、登録の有無に関係なく常に表示されます。
+
+ランダムなキーに戻す場合は、2 つの Secrets を両方とも削除します。
 
 ## param.txt フォーマット
 
