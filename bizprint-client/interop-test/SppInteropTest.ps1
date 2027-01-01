@@ -79,9 +79,12 @@ foreach ($field in 'SPPPATH_BEFORE', 'SPPPATH_AFTER') {
     Write-Result "client key is replaced: $field" ($value -ne '' -and $value -notlike '___RANDOM_STRINGS*') 'placeholder remains'
 }
 
-foreach ($case in @(@{ Name = 'password'; Value = 'test' }, @{ Name = 'nopassword'; Value = '' })) {
+# unset は setPassword を呼ばない場合
+foreach ($case in @(@{ Name = 'password'; Value = 'test' }, @{ Name = 'nopassword'; Value = '' }, @{ Name = 'unset'; Value = $null })) {
     $creator = [Activator]::CreateInstance($server.GetType('com.brainsellers.bizstream.bizprint.CreateEncryptSpp', $true))
-    $creator.setPassword($case.Value)
+    if ($null -ne $case.Value) {
+        $creator.setPassword($case.Value)
+    }
     $spps = [ordered]@{
         'server-java'   = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath (Join-Path $JavaSppDir "java-$($case.Name).spp")).ProviderPath)
         'server-csharp' = $creator.createCompressedSpp($paramText, 'job', [Text.Encoding]::ASCII.GetBytes($pdfText))

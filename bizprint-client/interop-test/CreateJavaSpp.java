@@ -29,13 +29,16 @@ public class CreateJavaSpp {
         Path dir = Files.createDirectories(Paths.get(args[0]));
         write(dir.resolve("java-password.spp"), "test");
         write(dir.resolve("java-nopassword.spp"), "");
+        write(dir.resolve("java-unset.spp"), null);
     }
 
     private static void write(Path file, String password) throws Exception {
         ByteArrayOutputStream pdf = new ByteArrayOutputStream();
         pdf.write("%PDF-1.4 dummy".getBytes("US-ASCII"));
         CreateEncryptSpp spp = new CreateEncryptSpp();
-        spp.setPassword(password);
+        if (password != null) {
+            spp.setPassword(password);
+        }
         Files.write(file, spp.createCompressedSpp("jobName=test", "job", pdf));
     }
 }
