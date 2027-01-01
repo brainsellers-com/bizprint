@@ -18,16 +18,13 @@ jobs:
       - name: Check Java version
         run: java -version
 
+      # Secrets が登録されていれば固定の暗号化キー、なければランダムなキーでビルドする
       - name: Build with Maven
         shell: pwsh
         env:
-          # MSBuild の出力を UTF-8 にする（config/msbuild.cmd が参照する）
-          MSBUILD_CODEPAGE: '65001'
-        run: |
-          # 日本語 Windows では Maven の JVM が MS932 で出力し CI ログで文字化けするため UTF-8 にする。
-          # JDK 19 以降は file.encoding だけでは標準出力の文字コードが変わらないため stdout / stderr も指定する。
-          $env:MAVEN_OPTS = "$env:MAVEN_OPTS -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8".Trim()
-          mvn clean install -B
+          SPP_KEY1: ${{ secrets.SPP_KEY1 }}
+          SPP_KEY2: ${{ secrets.SPP_KEY2 }}
+        run: ./config/ci-build.ps1
 
       - name: Determine if prerelease
         id: prerelease

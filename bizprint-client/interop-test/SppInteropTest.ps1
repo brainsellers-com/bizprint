@@ -20,7 +20,10 @@ param(
     [string]$ServerCSharpDll = '..\bizprint-server-csharp\target\bizprint-server-csharp.dll',
     [string]$ClientDll = 'target\temp-src\BizPrintCommon\bin\Release\BizPrintCommon.dll',
     [string]$ExtractToolExe = 'target\temp-src\SppFileExtractTool\bin\Release\SppFileExtractTool.exe',
-    [string]$LibDir = 'src\DLL'
+    [string]$LibDir = 'src\DLL',
+    # 固定キーを指定したビルドで、指定値が反映されたことも確認する場合に設定する
+    [string]$ExpectedKey1 = $env:SPP_TEST_EXPECTED_KEY1,
+    [string]$ExpectedKey2 = $env:SPP_TEST_EXPECTED_KEY2
 )
 $ErrorActionPreference = 'Stop'
 
@@ -74,9 +77,13 @@ function Open-WithTool([byte[]]$spp, [string]$password) {
 
 # すべてが未置換でもキーは一致するため、クライアントのキーが置換済みであることを先に確認する
 $constants = $client.GetType('BizPrintCommon.CommonConstants', $true)
-foreach ($field in 'SPPPATH_BEFORE', 'SPPPATH_AFTER') {
+$expectedKeys = [ordered]@{ SPPPATH_BEFORE = $ExpectedKey1; SPPPATH_AFTER = $ExpectedKey2 }
+foreach ($field in $expectedKeys.Keys) {
     $value = [string]$constants.GetField($field).GetValue($null)
     Write-Result "client key is replaced: $field" ($value -ne '' -and $value -notlike '___RANDOM_STRINGS*') 'placeholder remains'
+    if ($expectedKeys[$field]) {
+        Write-Result "client key equals the specified value: $field" ($value -ceq $expectedKeys[$field]) 'specified key is not applied'
+    }
 }
 
 # unset は setPassword を呼ばない場合

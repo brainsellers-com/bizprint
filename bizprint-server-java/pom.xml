@@ -87,7 +87,7 @@
                 </executions>
             </plugin>
 
-            <!-- サブモジュール側でログ出力 (ランダム文字列生成は行わない) -->
+            <!-- ソースの暗号化キーを置換 (ランダム文字列生成は行わない) -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-antrun-plugin</artifactId>
@@ -96,19 +96,6 @@
                     <execution>
                         <id>random-string-generation</id> <!-- 親で設定されているexecution IDを指定 -->
                         <phase>none</phase> <!-- このプラグインを無効化 -->
-                    </execution>
-                    <execution>
-                        <phase>validate</phase> <!-- validateフェーズでプロパティをログに出力 -->
-                        <goals>
-                            <goal>run</goal>
-                        </goals>
-                        <configuration>
-                            <target>
-                                <!-- 読み込んだプロパティをログに出力 -->
-                                <echo message="Submodule - Random String 1: ${randomString1}" />
-                                <echo message="Submodule - Random String 2: ${randomString2}" />
-                            </target>
-                        </configuration>
                     </execution>
                     <execution>
                         <id>replace-random-strings</id>

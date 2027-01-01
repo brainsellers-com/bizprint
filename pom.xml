@@ -40,12 +40,9 @@
         <editorconfig.skip>true</editorconfig.skip>
     </properties>
 
-    <!-- 暗号化キーを固定したい場合はここでセットする -->
     <!--
-    <properties>
-        <randomString1>aaaa</randomString1>
-        <randomString2>bbbb</randomString2>
-    </properties>
+     暗号化キーを固定したい場合は、ビルド時に次のように指定する（公開リポジトリに残るため、キーをこのファイルに書かない）
+       mvn clean install "-DrandomString1=キー1" "-DrandomString2=キー2"
     -->
 
     <build>
@@ -93,9 +90,6 @@ public class RandomStringGenerator {
     public static void main(String[] args) throws IOException {
         String random1 = UUID.randomUUID().toString().replace("-", "").substring(0, 10);
         String random2 = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
-
-        System.out.println("Generated random string 1: " + random1);
-        System.out.println("Generated random string 2: " + random2);
 
         try (FileWriter writer = new FileWriter("target/generated-props.properties")) {
             writer.write("randomString1=" + random1 + "\n");

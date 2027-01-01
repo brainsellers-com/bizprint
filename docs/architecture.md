@@ -369,7 +369,15 @@ RANDOM_STRING_1 + ユーザーパスワード + RANDOM_STRING_2
 
 サーバーとクライアントで同一のキーが必要なため、一部モジュールのみのビルドは不可です。必ず `mvn clean install` で一括ビルドしてください。
 
-`pom.xml` の `<properties>` セクションで `randomString1` / `randomString2` を明示的に指定することで、ランダム生成を抑制して固定値を使用することも可能です。
+ビルド時に `randomString1` / `randomString2` を指定すると、ランダムな値の代わりに固定値を使用できます。キーが公開リポジトリに残らないよう、`pom.xml` には書かずに引数で渡してください。
+
+```powershell
+mvn clean install "-DrandomString1=キー1" "-DrandomString2=キー2"
+```
+
+CI（`build.yml`）では、テスト用の固定キーを指定したビルドも実行し、指定値が反映されることを確認しています。
+
+GitHub Actions（`build.yml` / `release.yml`）では、リポジトリの Secrets に `SPP_KEY1` / `SPP_KEY2` を両方登録すると固定キーでビルドします。両方とも未登録の場合と、Secrets が渡らない PR（フォーク・Dependabot）ではランダムなキーになり、片方だけの場合はビルドが失敗します。どちらでビルドしたかは、実行結果の注釈（`SPP encryption key: fixed` / `random`）で確認できます。
 
 ## param.txt フォーマット
 
